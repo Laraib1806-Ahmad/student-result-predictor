@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Result Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #7c6af7;
+    --accent2: #f7c26a;
+    --accent3: #6af7c2;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --pass: #4ade80;
+    --fail: #f87171;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; opacity: 0.15; }
+  .orb1 { width:400px; height:400px; background:var(--accent); top:-100px; left:-100px; }
+  .orb2 { width:300px; height:300px; background:var(--accent2); bottom:-50px; right:-50px; }
+
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 780px; margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  header { text-align: center; margin-bottom: 48px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(124,106,247,0.15); border: 1px solid rgba(124,106,247,0.3);
+    color: var(--accent); font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 6px 16px; border-radius: 100px; margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(28px, 6vw, 52px); line-height: 1.1; margin-bottom: 16px;
+    background: linear-gradient(135deg, #e8e8f0 0%, var(--accent) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  header p { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 460px; margin: 0 auto; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 36px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.4);
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 28px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-title::after { content:''; flex:1; height:1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+  .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width:500px) { .inputs-grid { grid-template-columns: 1fr; } }
+
+  .input-group { position: relative; }
+
+  .input-label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+
+  .input-val {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 14px; color: var(--accent2);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; outline: none; cursor: pointer;
+    border-radius: 3px; border: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--bg);
+    box-shadow: 0 0 12px rgba(124,106,247,0.6);
+    cursor: pointer;
+  }
+
+  .hints { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+  .predict-btn {
+    width: 100%; margin-top: 32px; padding: 18px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px;
+    letter-spacing: 1px; text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    color: white; border: none; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 8px 32px rgba(124,106,247,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .predict-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 48px rgba(124,106,247,0.55); }
+  .predict-btn:active { transform: translateY(0); }
+
+  #result { margin-top: 24px; display: none; }
+
+  .result-main {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px;
+    display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+  }
+
+  .result-score-wrap { text-align: center; min-width: 130px; }
+  .result-score {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 68px; line-height: 1;
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .result-score-label { font-size: 11px; letter-spacing: 2px; color: var(--muted); margin-top: 4px; text-transform: uppercase; }
+
+  .result-info { flex: 1; min-width: 200px; }
+  .result-grade { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 36px; margin-bottom: 6px; }
+  .result-status { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+
+  .pass-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 16px; border-radius: 100px; font-size: 12px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    background: rgba(74,222,128,0.15); color: var(--pass); border: 1px solid rgba(74,222,128,0.3);
+  }
+  .fail-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 16px; border-radius: 100px; font-size: 12px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    background: rgba(248,113,113,0.15); color: var(--fail); border: 1px solid rgba(248,113,113,0.3);
+  }
+
+  .progress-wrap { margin-top: 16px; }
+  .progress-label { font-size: 10px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s ease; width: 0%;
+  }
+
+  .tips-section {
+    margin-top: 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+  }
+  .tips-title {
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent3); margin-bottom: 16px;
+  }
+  .tip-item {
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 13px; line-height: 1.6; color: var(--text);
+  }
+  .tip-item:last-child { border-bottom: none; }
+
+  footer { text-align: center; margin-top: 48px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="wrapper">
+
+  <header>
+    <div class="badge">◆ AI Powered Prediction</div>
+    <h1>Student Result<br>Predictor</h1>
+    <p>Apni study details enter karo aur ML model predict karega ke tum kitne marks laoge.</p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Input Parameters</div>
+
+    <div class="inputs-grid">
+
+      <div class="input-group">
+        <div class="input-label">
+          Study Hours / Day
+          <span class="input-val" id="val_study">5 hrs</span>
+        </div>
+        <input type="range" id="inp_study" min="0" max="10" step="0.5" value="5"
+          style="background: linear-gradient(90deg, #7c6af7 50%, #2a2a3d 50%);"
+          oninput="document.getElementById('val_study').textContent=this.value+' hrs';var p=((this.value-this.min)/(this.max-this.min))*100;this.style.background='linear-gradient(90deg,#7c6af7 '+p+'%,#2a2a3d '+p+'%)';">
+        <div class="hints"><span>0h</span><span>10h</span></div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          Attendance %
+          <span class="input-val" id="val_att">75%</span>
+        </div>
+        <input type="range" id="inp_att" min="40" max="100" step="1" value="75"
+          style="background: linear-gradient(90deg, #7c6af7 58%, #2a2a3d 58%);"
+          oninput="document.getElementById('val_att').textContent=this.value+'%';var p=((this.value-this.min)/(this.max-this.min))*100;this.style.background='linear-gradient(90deg,#7c6af7 '+p+'%,#2a2a3d '+p+'%)';">
+        <div class="hints"><span>40%</span><span>100%</span></div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          Previous Marks
+          <span class="input-val" id="val_prev">60</span>
+        </div>
+        <input type="range" id="inp_prev" min="30" max="100" step="1" value="60"
+          style="background: linear-gradient(90deg, #7c6af7 43%, #2a2a3d 43%);"
+          oninput="document.getElementById('val_prev').textContent=this.value;var p=((this.value-this.min)/(this.max-this.min))*100;this.style.background='linear-gradient(90deg,#7c6af7 '+p+'%,#2a2a3d '+p+'%)';">
+        <div class="hints"><span>30</span><span>100</span></div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          Assignment Score
+          <span class="input-val" id="val_asgn">65</span>
+        </div>
+        <input type="range" id="inp_asgn" min="0" max="100" step="1" value="65"
+          style="background: linear-gradient(90deg, #7c6af7 65%, #2a2a3d 65%);"
+          oninput="document.getElementById('val_asgn').textContent=this.value;var p=((this.value-this.min)/(this.max-this.min))*100;this.style.background='linear-gradient(90deg,#7c6af7 '+p+'%,#2a2a3d '+p+'%)';">
+        <div class="hints"><span>0</span><span>100</span></div>
+      </div>
+
+      <div class="input-group" style="grid-column: 1 / -1;">
+        <div class="input-label">
+          Sleep Hours / Night
+          <span class="input-val" id="val_sleep">7 hrs</span>
+        </div>
+        <input type="range" id="inp_sleep" min="3" max="10" step="0.5" value="7"
+          style="background: linear-gradient(90deg, #7c6af7 57%, #2a2a3d 57%);"
+          oninput="document.getElementById('val_sleep').textContent=this.value+' hrs';var p=((this.value-this.min)/(this.max-this.min))*100;this.style.background='linear-gradient(90deg,#7c6af7 '+p+'%,#2a2a3d '+p+'%)';">
+        <div class="hints"><span>3h</span><span>10h</span></div>
+      </div>
+
+    </div>
+
+    <button class="predict-btn" onclick="predictResult()">
+      ⚡ Predict My Result
+    </button>
+
+    <div id="result">
+      <div class="result-main">
+        <div class="result-score-wrap">
+          <div class="result-score" id="score_display">--</div>
+          <div class="result-score-label">Predicted Marks</div>
+        </div>
+        <div class="result-info">
+          <div class="result-grade" id="grade_display">-</div>
+          <div class="result-status" id="status_display">-</div>
+          <div id="pass_indicator"></div>
+          <div class="progress-wrap">
+            <div class="progress-label">Score out of 100</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="progress_fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tips-section">
+        <div class="tips-title">💡 Improvement Tips</div>
+        <div id="tips_list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Built with <span>Python · RandomForest · Flask</span> — Student AI Predictor v1.0</footer>
+
+</div>
+
+<script>
+async function predictResult() {
+  var study = document.getElementById('inp_study').value;
+  var att   = document.getElementById('inp_att').value;
+  var prev  = document.getElementById('inp_prev').value;
+  var asgn  = document.getElementById('inp_asgn').value;
+  var sleep = document.getElementById('inp_sleep').value;
+
+  try {
+    var res = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        study_hours: study,
+        attendance: att,
+        previous_marks: prev,
+        assignment_score: asgn,
+        sleep_hours: sleep
+      })
+    });
+
+    var data = await res.json();
+
+    document.getElementById('score_display').textContent = data.marks;
+
+    var gradeColors = {'A+':'#f7c26a','A':'#6af7c2','B':'#7c6af7','C':'#60a5fa','D':'#fb923c','F':'#f87171'};
+    var gradeEl = document.getElementById('grade_display');
+    gradeEl.textContent = 'Grade ' + data.grade;
+    gradeEl.style.color = gradeColors[data.grade] || '#fff';
+
+    document.getElementById('status_display').textContent = data.status;
+
+    document.getElementById('pass_indicator').innerHTML = data.pass
+      ? '<span class="pass-badge">✓ Pass</span>'
+      : '<span class="fail-badge">✗ Fail</span>';
+
+    setTimeout(function() {
+      document.getElementById('progress_fill').style.width = Math.min(data.marks, 100) + '%';
+    }, 100);
+
+    var html = '';
+    for (var i = 0; i < data.tips.length; i++) {
+      html += '<div class="tip-item">' + data.tips[i] + '</div>';
+    }
+    document.getElementById('tips_list').innerHTML = html;
+
+    document.getElementById('result').style.display = 'block';
+
+  } catch(e) {
+    alert('Error: ' + e.message);
+    console.error(e);
+  }
+}
+</script>
+
+</body>
+</html>
